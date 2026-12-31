@@ -26,8 +26,8 @@ button.main{background:var(--sun);font-size:21px;min-height:60px}
 button.warn{background:var(--red);color:#fff}
 #pauseBtn{position:absolute;right:1.4%;top:.5%;min-height:0;width:44px;height:40px;padding:0;border-radius:12px;box-shadow:none;border-width:2px}
 #pauseBtn::before{content:"";box-sizing:border-box;display:block;width:16px;height:16px;margin:auto;border:solid var(--ink);border-width:0 5px}
-.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;overflow-y:auto;touch-action:pan-y}
-.screen.on{display:flex}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;gap:12px;padding:16px;overflow-y:auto;touch-action:pan-y}
+.screen.on{display:flex}.screen>*{flex:none}
 .dim{background:rgba(12,28,58,.62)}
 .solid{background:#1e86d8;justify-content:flex-start}
 .card{width:100%;max-width:400px;background:var(--paper);border:4px solid var(--ink);border-radius:24px;padding:20px 18px;display:grid;gap:12px;margin:auto}
@@ -57,6 +57,24 @@ dl .sum{font-size:22px;font-weight:900}
 label{display:grid;gap:2px}
 input[type=range]{width:100%;height:36px;accent-color:var(--red);touch-action:pan-x}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seg button[aria-pressed=true]{background:var(--sun)}
+input[type=text]{width:100%;min-height:50px;font:800 17px var(--font);color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:14px;padding:8px 14px;-webkit-user-select:text;user-select:text;touch-action:manipulation}
+form.join{display:grid;gap:8px}form.join p,.note{margin:0;font-size:13px;line-height:1.5;font-weight:600}
+form.join div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.err{color:var(--red);font-weight:800}form.join .err:empty{display:none}
+#clearRank{text-align:center;border-radius:14px;background:#e4f3ff;padding:8px 10px;font-size:15px}
+#clearRank b{font-size:22px}
+#tabs{width:100%;max-width:420px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+#tabs button{min-height:44px;padding:0;border-width:2px;border-radius:12px;box-shadow:none;font-size:16px}
+#tabs button:first-child{grid-column:span 2}#tabs button[aria-pressed=true]{background:var(--sun)}
+#board{width:100%;max-width:420px;background:#fff;border:4px solid var(--ink);border-radius:20px;overflow:hidden}
+#board h3{margin:0;padding:10px 14px;background:var(--ink);color:#fff;font-size:17px;line-height:1.3}
+#board ol{list-style:none;margin:0;padding:0;font-variant-numeric:tabular-nums}
+#board li{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 14px 8px 8px;min-height:44px;line-height:1.25}
+#board li+li{border-top:1px solid #dfe6ef}#board li b{text-align:center;font-size:18px}
+#board li.g1 b,#board li.g2 b,#board li.g3 b{border-radius:12px;background:#ffd21f;padding:4px 0}#board li.g2 b{background:#d3dae4}#board li.g3 b{background:#eeb27c}
+#board li.mine{background:#fff3b8}#board li span{overflow-wrap:anywhere}#board li small{display:block;font-size:13px;font-weight:600}
+#board .msg{padding:26px 16px;text-align:center}
+#mine{width:100%;max-width:420px;background:#fff;border:4px solid var(--ink);border-radius:20px;padding:12px 14px;display:grid;gap:10px}
+#mine .me{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;line-height:1.35}#mine .me button{min-height:44px;font-size:15px;padding:6px 12px}
 .credit{font-size:13px;font-weight:600;text-align:center;margin:0}.credit a{color:inherit}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -72,13 +90,21 @@ input[type=range]{width:100%;height:36px;accent-color:var(--red);touch-action:pa
     <h1><span>ゴール</span>ブレイカー</h1>
     <nav>
       <button class="main" data-act="continue" id="startBtn">キックオフ</button>
-      <button data-act="select">ステージをえらぶ</button>
+      <div class="row"><button data-act="select">ステージ</button><button data-act="ranking">ランキング</button></div>
       <div class="row"><button data-act="help">遊び方</button><button data-act="settings">設定</button></div>
     </nav>
   </section>
 
   <section class="screen solid" id="select">
     <h2>ステージ</h2><div id="grid"></div><button data-act="title">もどる</button>
+  </section>
+
+  <section class="screen solid" id="ranking">
+    <h2>ランキング</h2>
+    <div id="tabs"></div>
+    <div id="mine"></div>
+    <div id="board" aria-live="polite"></div>
+    <button data-act="rankBack">もどる</button>
   </section>
 
   <section class="screen solid" id="help">
@@ -95,6 +121,8 @@ input[type=range]{width:100%;height:36px;accent-color:var(--red);touch-action:pa
         <canvas data-icon="P"></canvas><p><b>紫のブロック</b> 貫通シュート、ファイア、爆発でだけこわせます。</p>
       </div>
       <p>★は「クリア」「ノーミス」「ハットトリック(3ゴール)」の3つ。</p>
+      <p><b>ランキング</b> クリアしたときの点数で競います。ステージごとの順位と、全ステージの自己ベストを足した合計の順位があります。</p>
+      <p class="note">登録すると、ニックネームと点数を保存し、順位表に公開します。メールアドレスや氏名は集めません。連続アクセスを防ぐためIPアドレスを一時的に使いますが、保存しません。配信にGitHub Pages、ランキングにCloudflareを使っています。記録の削除は下のXへご連絡ください。</p>
       <button data-act="title">もどる</button>
       <p class="credit">制作:水木 <a href="https://x.com/mizukiaoich" target="_blank" rel="noopener">X @mizukiaoich</a><br>独自素材で作った個人制作ゲームです。特定の企業・作品の公式ゲームではありません。</p>
     </div>
@@ -122,9 +150,10 @@ input[type=range]{width:100%;height:36px;accent-color:var(--red);touch-action:pa
   <section class="screen dim" id="clear">
     <div class="card"><h2>ステージクリア!</h2>
       <div class="stars" id="clearStars"></div>
-      <dl id="clearDl"></dl><div id="clearNew"></div>
+      <dl id="clearDl"></dl><div id="clearNew"></div><div id="clearRank"></div>
       <button class="main" data-act="next" id="nextBtn">次のステージ</button>
-      <div class="row"><button data-act="retry">もう一度</button><button data-act="select">ステージ</button></div></div>
+      <div class="row"><button data-act="retry">もう一度</button><button data-act="rankStage">ランキング</button></div>
+      <button data-act="select">ステージをえらぶ</button></div>
   </section>
 
   <section class="screen dim" id="over">
@@ -216,8 +245,9 @@ const CONFIG = {
       slow:    { label: "スロー", name: "スローボール", color: "#4b6b8f", enabled: false, weight: 2 }
     } },
   score: { normal: 100, perHp: 100, bomb: 200, pierce: 300, special: 300, combo: 10, item: 500, coin: 50,
-    goal: 2000, goalAfterHat: 300, hatTrick: 5000, enemy: 1500, pass: 100, clear: 3000, noMiss: 5000, life: 1000 },
+    goal: 2000, goalAfterHat: 300, maxGoals: 10, hatTrick: 5000, enemy: 1500, pass: 100, maxPasses: 10, clear: 3000, noMiss: 5000, life: 1000 },
   goalFinishRemaining: 3,
+  ranking: { api: "https://goal-breaker-api.mizukiaoich.workers.dev", timeout: 10000 }, // api を空にするとランキングを使わない
   // 画像に差し替える場合: 例 { striker: "striker.png", ball: "ball.png" }(空なら図形で描画)
   sprites: {}
 };
@@ -234,7 +264,7 @@ const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
 /* ==================== セーブ ==================== */
 const Save = {
   key: "goal-breaker", data: null,
-  fresh: () => ({ version: 1, unlocked: 1, best: {}, stars: {}, settings: { music: .5, se: .8, control: "follow" } }),
+  fresh: () => ({ version: 1, unlocked: 1, best: {}, stars: {}, player: null, pending: {}, settings: { music: .5, se: .8, control: "follow" } }),
   load() {
     const d = this.fresh();
     try {
@@ -246,6 +276,8 @@ const Save = {
           if (Number.isFinite(b)) d.best[i] = b;
           if (Array.isArray(st)) d.stars[i] = [!!st[0], !!st[1], !!st[2]];
         });
+        if (typeof s.player?.name === "string" && /^[0-9a-f]{32}\.[0-9a-f]{64}$/.test(s.player.token)) d.player = { name: s.player.name, token: s.player.token };
+        for (const [k, r] of Object.entries(s.pending || {})) if (STAGES[k - 1] && Number.isInteger(r?.score)) d.pending[k] = r;
         for (const k of ["music", "se"]) if (Number.isFinite(s.settings?.[k])) d.settings[k] = clamp(s.settings[k], 0, 1);
         if (s.settings?.control === "drag") d.settings.control = "drag";
       }
@@ -355,7 +387,7 @@ function burst(x, y, color, n = 8, power = 170) {
 
 function loadStage(i) {
   const S = STAGES[i], g = CONFIG.grid;
-  Object.assign(G, { stage: i, score: 0, lives: CONFIG.lives, goals: 0, missed: false, combo: 0, time: 0, shake: 0, countdown: 0,
+  Object.assign(G, { stage: i, score: 0, lives: CONFIG.lives, goals: 0, passes: 0, missed: false, combo: 0, time: 0, shake: 0, countdown: 0,
     balls: [], blocks: [], items: [], fx: [], pops: [], bombs: [], banner: null });
   S.rows.forEach((row, r) => [...row].forEach((c, k) => {
     if (c === "." || k >= g.cols) return;
@@ -489,7 +521,7 @@ function collide(b) { // false を返すとこのフレームの移動を終え�
     const h = circleRect(b, c.x - c.w / 2, c.y - c.h / 2, c.w, c.h); if (!h) continue;
     if (c.type === "striker") {
       if (c.state !== "IDLE") continue;
-      c.state = "RECEIVE"; c.timer = CONFIG.shot.receive; c.ball = b; b.heldBy = c; b.idle = 0; Sound.play("receive"); addScore(CONFIG.score.pass); popup("ナイスパス!", c.x, c.y - 44, "#ffd21f", 18); return false;
+      c.state = "RECEIVE"; c.timer = CONFIG.shot.receive; c.ball = b; b.heldBy = c; b.idle = 0; Sound.play("receive"); if (++G.passes <= CONFIG.score.maxPasses) addScore(CONFIG.score.pass); popup("ナイスパス!", c.x, c.y - 44, "#ffd21f", 18); return false;
     }
     if (c.type === "bird") {
       if (c.state !== "IDLE") continue;
@@ -517,7 +549,7 @@ function collide(b) { // false を返すとこのフレームの移動を終え�
 }
 function scoreGoal(b) {
   const P = CONFIG.score; b.inGoal = CONFIG.goal.holdTime; b.x = clamp(b.x, 200, 280); b.y = F.top - 14; b.shot = 0; b.idle = 0; b.trail = [];
-  G.goals++; G.shake = 8; Sound.play("goal"); addScore(G.goals <= 3 ? P.goal : P.goalAfterHat, 240, 120, true);
+  G.goals++; G.shake = 8; Sound.play("goal"); if (G.goals <= P.maxGoals) addScore(G.goals <= 3 ? P.goal : P.goalAfterHat, 240, 120, true); // 得点になるゴールは10回まで(稼ぎ防止)
   for (let i = 0; i < 26; i++) G.fx.push({ x: rand(150, 330), y: rand(60, 90), vx: rand(-160, 160), vy: rand(-120, 60), s: rand(4, 9), color: ["#ffd21f", "#f0483e", "#2f8dff", "#fff"][i % 4], r: rand(0, 6), life: rand(.8, 1.5), t: 0 });
   const left = targetsLeft();
   if (left > 0 && left <= CONFIG.goalFinishRemaining) { showBanner("決勝ゴール!", "#ffd21f"); for (const k of G.blocks) if (k.target) damageBlock(k, 9); }
@@ -626,8 +658,88 @@ function finishStage() {
   $("clearStars").innerHTML = ["クリア", "ノーミス", "ハットトリック"].map((n, k) => `<div class="${got[k] ? "got" : ""}"><b>★</b>${n}</div>`).join("");
   $("clearDl").innerHTML = dl([["クリアボーナス", P.clear], ["残りライフ", life], ["ノーミス", clean]], best);
   $("clearNew").textContent = G.score > old ? "ハイスコア更新!" : "";
+  Rank.record({ stage: i + 1, score: G.score, time: Math.round(G.time), missed: G.missed });
   $("nextBtn").textContent = i + 1 < STAGES.length ? "次のステージ" : "全ステージ制覇!タイトルへ"; show("clear");
 }
+
+/* ==================== ランキング ==================== */
+const Rank = {
+  tab: 0, back: "title", seq: 0, last: {}, sending: false, note: "",
+  get on() { return !!CONFIG.ranking.api; },
+  async call(method, path, body) {
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), CONFIG.ranking.timeout), headers = {}, p = Save.data.player;
+    if (p) headers.authorization = "Bearer " + p.token; if (body) headers["content-type"] = "application/json";
+    let r, j = null;
+    try { r = await fetch(CONFIG.ranking.api + path, { method, headers, body: body && JSON.stringify(body), signal: ac.signal, cache: "no-store" }); j = await r.json().catch(() => null); }
+    catch (_) { throw Object.assign(new Error("ランキングは準備中か、接続できませんでした。時間をおいて試してください。"), { status: 0 }); }
+    finally { clearTimeout(timer); }
+    if (r.ok && j) return j;
+    if (r.status === 401 && Save.data.player === p) { Save.data.player = null; Save.write(); }
+    throw Object.assign(new Error(j?.message || "ランキングは準備中です。"), { status: r.status });
+  },
+  // クリア記録は端末に置いてから送る。圏外や未登録でも、あとで送り直せる
+  record(rec) {
+    this.last = {}; this.note = ""; if (!this.on) { this.drawClear(); return; }
+    const q = Save.data.pending; if (!(q[rec.stage]?.score >= rec.score)) { q[rec.stage] = rec; Save.write(); }
+    this.drawClear(); this.flush();
+  },
+  async flush() {
+    const list = Object.values(Save.data.pending); if (!this.on || !Save.data.player || !list.length || this.sending) return;
+    this.sending = true;
+    try {
+      const r = await this.call("POST", "/api/scores", { scores: list });
+      for (const s of list) if (Save.data.pending[s.stage] === s) delete Save.data.pending[s.stage];
+      Save.write(); this.last = r; this.note = r.rejected.length ? "一部の記録は登録できませんでした。" : "";
+    } catch (e) { this.note = e.status === 401 ? e.message : "まだ送れていません。次につながったときに自動で送ります。"; }
+    this.sending = false; this.drawClear();
+    if (!this.note && Object.keys(Save.data.pending).length) this.flush(); // 送信中に増えた分
+  },
+  joinForm() {
+    const f = document.createElement("form"); f.className = "join";
+    f.innerHTML = `<div><input type="text" maxlength="12" placeholder="ニックネーム" aria-label="ニックネーム(2〜12文字)" autocomplete="off" enterkeyhint="done"><button>決定</button></div><p>2〜12文字。名前と点数が公開されます。本名は使わないでください。</p><p class="err" role="alert"></p>`;
+    const input = f.querySelector("input"), btn = f.querySelector("button"), err = f.querySelector(".err"); input.value = Save.data.player?.name || "";
+    f.addEventListener("submit", async e => {
+      e.preventDefault(); if (btn.disabled) return; btn.disabled = true; err.textContent = "";
+      try {
+        const p = Save.data.player, r = await this.call(p ? "PATCH" : "POST", p ? "/api/players/me" : "/api/players", { nickname: input.value });
+        Save.data.player = { name: r.nickname, token: p ? p.token : r.token }; Save.write(); input.blur();
+        this.note = ""; this.drawClear(); await this.flush(); if ($("ranking").classList.contains("on")) this.open(this.tab);
+      } catch (x) { err.textContent = x.message; btn.disabled = false; }
+    });
+    return f;
+  },
+  drawClear() {
+    const box = $("clearRank"); box.hidden = !this.on; if (!this.on) return;
+    if (!Save.data.player) { box.replaceChildren("名前を決めてランキングに参加", this.joinForm()); return; }
+    const s = this.last.stages?.[G.stage + 1], t = this.last.total;
+    if (s && t) box.innerHTML = `このステージ <b>${s.rank}位</b> 合計 <b>${t.rank}位</b>`; else box.textContent = this.note || "ランキングに送信中…";
+  },
+  async open(tab) {
+    this.tab = tab; const n = ++this.seq, board = $("board"), mine = $("mine");
+    $("tabs").innerHTML = ["合計", ...STAGES.map((_, i) => i + 1)].map((t, i) => `<button data-tab="${i}" aria-pressed="${i === tab}" aria-label="${i ? "ステージ" + t : "全ステージ合計"}">${t}</button>`).join("");
+    const title = document.createElement("h3"), body = document.createElement("div"); title.textContent = tab ? `ステージ${tab} ${STAGES[tab - 1].name}` : "全ステージ合計"; body.className = "msg"; body.textContent = "読み込み中…"; board.replaceChildren(title, body);
+    if (!this.on) { mine.hidden = true; body.textContent = "ランキングは公開版のサイトで使えます。"; return; }
+    mine.hidden = false; this.drawMine(null, true);
+    await this.flush(); let r;
+    try { r = await this.call("GET", tab ? "/api/rankings/stage/" + tab : "/api/rankings/total"); }
+    catch (e) { if (n === this.seq) { body.textContent = e.message; this.drawMine(null); } return; }
+    if (n !== this.seq) return; // 別のタブに切り替え済み
+    this.drawMine(r.me); if (!r.top.length) { body.textContent = "まだ記録がありません。最初の1人になろう!"; return; }
+    const ol = document.createElement("ol");
+    for (const x of r.top) {
+      const li = document.createElement("li"), b = document.createElement("b"), name = document.createElement("span"), pt = document.createElement("strong");
+      li.className = (x.rank <= 3 ? "g" + x.rank : "") + (x.mine ? " mine" : ""); b.textContent = x.rank; name.textContent = x.nickname; pt.textContent = x.score.toLocaleString();
+      if (!tab) { const s = document.createElement("small"); s.textContent = `${x.cleared}/${r.stageCount}ステージ`; name.append(s); } li.append(b, name, pt); ol.append(li);
+    }
+    body.replaceWith(ol);
+  },
+  drawMine(me, loading) {
+    const box = $("mine"), p = Save.data.player; if (!p) { if (!box.querySelector("form")) box.replaceChildren("名前を決めて参加しよう", this.joinForm()); return; }
+    const row = document.createElement("div"), t = document.createElement("span"), b = document.createElement("button"); row.className = "me";
+    t.textContent = `${p.name}:` + (me ? `${me.rank}位 ${me.score.toLocaleString()}点` : loading ? "…" : "まだ記録なし"); b.textContent = "名前を変える"; b.addEventListener("click", () => box.replaceChildren(this.joinForm())); row.append(t, b); box.replaceChildren(row);
+  }
+};
+window.addEventListener("online", () => Rank.flush());
 
 /* ==================== 描画 ==================== */
 const cv = $("cv"), cx = cv.getContext("2d"); let scale = 1; const images = {}; let cache = new Map(), pitch = null;
@@ -858,18 +970,21 @@ const act = {
     G.state = "STAGE_SELECT"; Sound.music(false); const d = Save.data;
     $("grid").innerHTML = STAGES.map((s, i) => i < d.unlocked ? `<button data-stage="${i}" aria-label="ステージ${i + 1} ${s.name}"><b>${i + 1}</b><span class="st">${[0, 1, 2].map(k => d.stars[i]?.[k] ? "<em>★</em>" : "★").join("")}</span><i>${d.best[i] ? d.best[i].toLocaleString() : "未プレイ"}</i></button>` : `<button disabled aria-label="ステージ${i + 1} 未解放"><b>${i + 1}</b><i>未解放</i></button>`).join(""); show("select");
   },
+  ranking: () => { Rank.back = "title"; show("ranking"); Rank.open(0); },
+  rankStage: () => { Rank.back = "clear"; show("ranking"); Rank.open(G.stage + 1); },
+  rankBack: () => { Rank.seq++; show(Rank.back); if (Rank.back === "clear") Rank.drawClear(); },
   help: () => { show("help"); drawIcons(); },
   settings: () => { backTo = G.state === "PAUSED" ? "pause" : "title"; resetArmed = false; $("resetBtn").textContent = "セーブデータを消す"; $("resetBtn").hidden = backTo === "pause"; syncSettings(); show("settings"); },
   settingsBack: () => show(backTo),
   ctlFollow: () => setControl("follow"), ctlDrag: () => setControl("drag"),
-  reset: () => { if (!resetArmed) { resetArmed = true; $("resetBtn").textContent = "本当に消す(もう一度押す)"; return; } Save.data = Save.fresh(); Save.write(); Sound.applyVolume(); act.title(); }
+  reset: () => { if (!resetArmed) { resetArmed = true; $("resetBtn").textContent = "本当に消す(もう一度押す)"; return; } Save.data = { ...Save.fresh(), player: Save.data.player }; Save.write(); /* ランキングの登録は残す */ Sound.applyVolume(); act.title(); }
 };
 function setControl(v) { Save.data.settings.control = v; Save.write(); syncSettings(); }
 function syncSettings() { const s = Save.data.settings; $("music").value = s.music; $("se").value = s.se; $("ctlFollow").setAttribute("aria-pressed", s.control === "follow"); $("ctlDrag").setAttribute("aria-pressed", s.control === "drag"); }
 for (const k of ["music", "se"]) { $(k).addEventListener("input", e => { Save.data.settings[k] = +e.target.value; Sound.applyVolume(); }); $(k).addEventListener("change", () => { Save.write(); if (k === "se") Sound.play("block", 3); }); }
 app.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b || b.disabled) return; Sound.unlock();
-  if (b.dataset.stage) startStage(+b.dataset.stage); else if (act[b.dataset.act]) act[b.dataset.act]();
+  if (b.dataset.tab) Rank.open(+b.dataset.tab); else if (b.dataset.stage) startStage(+b.dataset.stage); else if (act[b.dataset.act]) act[b.dataset.act]();
 });
 app.addEventListener("contextmenu", e => e.preventDefault());
 function drawIcons() {
@@ -895,8 +1010,8 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { pau
 window.addEventListener("blur", () => { releaseInput(); pause(); });
 let last = 0;
 function frame(now) { const dt = Math.min((now - last) / 1000, 1 / 30); last = now; if (dt > 0) update(dt); render(); requestAnimationFrame(frame); } // 処理落ち時は1/30秒までに制限
-act.title(); resize(); requestAnimationFrame(t => { last = t; frame(t); });
-window.goalBreaker = { G, CONFIG, STAGES, update, startStage, launch, newBall, setDir, Save }; // 動作確認用
+act.title(); Rank.flush(); resize(); requestAnimationFrame(t => { last = t; frame(t); });
+window.goalBreaker = { G, CONFIG, STAGES, update, startStage, launch, newBall, setDir, Save, Rank }; // 動作確認用
 }
 </script>
 </body>

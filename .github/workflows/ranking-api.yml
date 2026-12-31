@@ -1,0 +1,36 @@
+name: ランキングAPIを公開
+on:
+  push: { branches: [main], paths: ["server/**", "index.html", ".github/workflows/ranking-api.yml"] }
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: ranking-api, cancel-in-progress: false }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: node server/build-stages.mjs
+      - name: 設定の確認
+        id: check
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$ACCOUNT" ]; then echo "::warning::Secret の CLOUDFLARE_API_TOKEN と CLOUDFLARE_ACCOUNT_ID が未登録のため、公開を見送りました"; exit 0; fi
+          [[ "$TOKEN" =~ [[:space:]] ]] && { echo "::error::CLOUDFLARE_API_TOKEN に空白か改行が入っています"; exit 1; }
+          [[ "$ACCOUNT" =~ ^[0-9a-f]{32}$ ]] || { echo "::error::CLOUDFLARE_ACCOUNT_ID が32文字の英数字ではありません"; exit 1; }
+          echo "ready=1" >> "$GITHUB_OUTPUT"
+      - name: Cloudflare へ公開
+        if: steps.check.outputs.ready == '1'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          OWNER: ${{ github.repository_owner }}
+        run: ALLOWED_ORIGINS="https://${OWNER,,}.github.io" node server/deploy.mjs
+      - name: 動作の確認
+        if: steps.check.outputs.ready == '1'
+        run: |
+          API=$(sed -n 's/.*ranking: { api: "\([^"]*\)".*/\1/p' index.html)
+          curl -fsS --retry 8 --retry-delay 10 --retry-all-errors "$API/api/health"
